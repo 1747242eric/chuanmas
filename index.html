@@ -81,7 +81,8 @@
     position: relative;
     width: min(38vw, 380px);
     aspect-ratio: 2 / 3;
-    margin-bottom: clamp(30px, 4.5vh, 60px);
+    /* centred card scales to 145%, so it overhangs the box by ~22.5% each side */
+    margin-bottom: clamp(50px, 12vh, 150px);
     perspective: var(--ring-perspective, 900px);
     perspective-origin: 50% 50%;
     transform-style: preserve-3d;
@@ -175,20 +176,22 @@
     line-height: 1.35;
   }
 
-  /* year rides inside each card, so it follows the photos through the carousel */
-  .card-year {
-    position: absolute;
-    left: 50%;
-    bottom: -7%;
-    transform: translateX(-50%);
-    font-size: clamp(11px, 1.5vw, 19px);
-    font-weight: 100;
+  /* year label: ONE shared label, sits below the deck, never inside a photo */
+  .year-label {
+    position: relative;
+    z-index: 300;
+    text-align: center;
+    margin-top: 10px;
+    margin-bottom: clamp(14px, 2vh, 26px);
+    font-size: clamp(18px, 2.3vw, 30px);
+    font-weight: 500;
     letter-spacing: 0.58em;
     text-indent: 0.58em;
     color: rgba(220, 234, 255, 0.72);
     font-variant-numeric: tabular-nums;
     white-space: nowrap;
     pointer-events: none;
+    min-height: 1.2em;
   }
 
   @media (max-width: 640px) {
@@ -268,6 +271,8 @@
 
   <div class="deck"><div class="ring" id="ring"></div></div>
 
+  <div class="year-label" id="yearLabel"></div>
+
   <div class="arrows">
     <button class="arrow" id="prev" aria-label="Previous card">
       <svg viewBox="0 0 24 24" fill="none" stroke="#e6f0ff" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round">
@@ -339,11 +344,6 @@
 
     el.appendChild(inner);
 
-    var yr = document.createElement('div');
-    yr.className = 'card-year';
-    yr.textContent = item.year;
-    el.appendChild(yr);
-
     ring.appendChild(el);
     nodes.push(el);
   });
@@ -412,6 +412,11 @@
 
   function applyRotation() {
     if (!nodes.length) return;
+
+    /* one shared label under the deck tracks the centred card's year */
+    var yl = document.getElementById('yearLabel');
+    if (yl && CARDS[current]) yl.textContent = CARDS[current].year;
+
     var rot = -STEP * current;
     ring.style.setProperty('--ring-rotate', rot.toFixed(3) + 'deg');
 
