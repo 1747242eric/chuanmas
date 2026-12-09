@@ -177,8 +177,8 @@
     opacity: 0.55;
     transition: opacity 0.3s ease, transform 0.3s ease;
   }
-  #prev { background-image: url('assets/arrows/arrow-prev.png'); }
-  #next { background-image: url('assets/arrows/arrow-next.png'); }
+  #prev { background-image: url('assets/arrow-prev.png'); }
+  #next { background-image: url('assets/arrow-next.png'); }
   .arrow:hover { opacity: 0.95; }
   .arrow:hover  { opacity: 1; transform: scale(1.12); }
   .arrow:active { transform: scale(0.94); }
@@ -286,10 +286,10 @@
   .cmyk-nav .nav-item:nth-child(3) { transform-origin: 85px 0px; }
   .cmyk-nav .nav-item:nth-child(4) { transform-origin: 0px 0px; }
 
-  .nav-item.folio    { background-image: url('assets/nav/folio.png'); }
-  .nav-item.bio      { background-image: url('assets/nav/bio.png'); }
-  .nav-item.linkedin { background-image: url('assets/nav/linkedin.png'); }
-  .nav-item.email    { background-image: url('assets/nav/email.png'); }
+  .nav-item.folio    { background-image: url('assets/folio.png'); }
+  .nav-item.bio      { background-image: url('assets/bio.png'); }
+  .nav-item.linkedin { background-image: url('assets/linkedin.png'); }
+  .nav-item.email    { background-image: url('assets/email.png'); }
 
   /* ---------------- copyright line ---------------- */
   .copyright {
@@ -356,14 +356,14 @@
      ======================================================= */
   /* each entry = one carousel slot. items with two images auto-flip. */
   var CARDS = [
-    { imgs: ['2019-1080x1620.jpg'],   year: '2019', wide: ['landscape-2019-front.jpg'] },
-    { imgs: ['card1.jpg'],            year: '2020', wide: ['landscape-2020-front.jpg'] },
-    { imgs: ['card2.jpg'],            year: '2021', wide: ['landscape-2021-front.jpg'] },
-    { imgs: ['card3.jpg'],            year: '2022', wide: ['landscape-2022-front.jpg'] },
-    { imgs: ['card4.jpg'],            year: '2023', wide: ['landscape-2023-front.jpg', 'landscape-2023-back.jpg'] },
-    { imgs: ['card5.jpg', 'card5b.jpg'], year: '2024', wide: ['landscape-2024-front.jpg', 'landscape-2024-back.jpg'] },
-    { imgs: ['card6.jpg', 'card6b.jpg'], year: '2025', yearB: '2026', wide: ['landscape-2025-front.jpg', 'landscape-2025-back.jpg'] },
-    { imgs: ['card7.jpg', 'card7b.jpg'], year: '2026', yearB: '2027', wide: ['landscape-2026-front.jpg', 'landscape-2026-back.jpg'] }
+    { imgs: ['port-2019-a.jpg'], year: '2019', wide: ['land-2019-a.jpg'] },
+    { imgs: ['port-2020-a.jpg'], year: '2020', wide: ['land-2020-a.jpg'] },
+    { imgs: ['port-2021-a.jpg'], year: '2021', wide: ['land-2021-a.jpg'] },
+    { imgs: ['port-2022-a.jpg'], year: '2022', wide: ['land-2022-a.jpg'] },
+    { imgs: ['port-2023-a.jpg'], year: '2023', wide: ['land-2023-a.jpg', 'land-2023-b.jpg'] },
+    { imgs: ['port-2024-a.jpg', 'port-2024-b.jpg'], year: '2024', wide: ['land-2024-a.jpg', 'land-2024-b.jpg'] },
+    { imgs: ['port-2025-a.jpg', 'port-2025-b.jpg'], year: '2025', yearB: '2026', wide: ['land-2025-a.jpg', 'land-2025-b.jpg'] },
+    { imgs: ['port-2026-a.jpg', 'port-2026-b.jpg'], year: '2026', yearB: '2027', wide: ['land-2026-a.jpg', 'land-2026-b.jpg'] }
     /* rule: A-side = its own year; B-side = same year, except 2025->2026 and 2026->2027 */
   ];
 
@@ -402,7 +402,7 @@
     inner.className = 'card-inner';
 
     var set = (wide && item.wide && item.wide.length) ? item.wide : item.imgs;
-    var dir = (wide && item.wide && item.wide.length) ? 'assets/landscape/' : 'assets/';
+    var dir = 'assets/';   /* one flat folder: -lands suffix marks the wide set */
 
     var front = document.createElement('img');
     front.src = dir + set[0];
@@ -478,7 +478,9 @@
        never smaller than what keeps the cards from overlapping. */
     /* ring must stay tight enough that the neighbouring cards still peek in */
     /* landscape screens get a wider circle than portrait */
-    var maxHalf = window.innerWidth * (isWide() ? 0.46 : 0.38);
+    /* every card must sit on the ring and stay reachable: the circle is sized
+       so the arc of all cards fits the viewport, whatever the card count */
+    var maxHalf = window.innerWidth * (isWide() ? 0.47 : 0.44);
     var radiusForScreen = (maxHalf - cardW / 2) / Math.sin((STEP / 2) * (Math.PI / 180));
     var radiusForGap = cardW / zTrans;
     RADIUS = Math.max(radiusForGap, radiusForScreen);
