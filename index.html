@@ -81,8 +81,7 @@
     position: relative;
     width: min(38vw, 380px);
     aspect-ratio: 2 / 3;
-    /* centred card scales to 145%, so it overhangs the box by ~22.5% each side */
-    margin-bottom: clamp(50px, 12vh, 150px);
+    margin-bottom: 0;
     perspective: var(--ring-perspective, 900px);
     perspective-origin: 50% 50%;
     transform-style: preserve-3d;
@@ -148,6 +147,7 @@
     justify-content: space-between;
     width: min(88vw, 760px);
     margin-bottom: clamp(20px, 3vh, 40px);
+    margin-top: -66px;
   }
   .arrow {
     width: clamp(28px, 3vw, 40px);
@@ -178,21 +178,37 @@
 
   /* year label: ONE shared label, sits below the deck, never inside a photo */
   .year-label {
-    position: relative;
+    position: fixed;
+    top: 50px;
+    left: 0;
+    right: 0;
     z-index: 300;
     text-align: center;
-    margin-top: 10px;
-    margin-bottom: clamp(14px, 2vh, 26px);
-    font-size: clamp(18px, 2.3vw, 30px);
-    font-weight: 500;
-    letter-spacing: 0.58em;
-    text-indent: 0.58em;
-    color: rgba(220, 234, 255, 0.72);
+    font-family: 'Helvetica Neue UltraLight', 'HelveticaNeue-UltraLight', 'Helvetica Neue', Helvetica, Arial, sans-serif;
+    font-size: clamp(72px, 15vw, 210px);
+    font-weight: 100;
+    font-stretch: normal;
+    letter-spacing: -0.02em;
+    text-indent: 0;
+    line-height: 0.82;
+    white-space: pre-line;
+    color: rgba(255, 255, 255, 0.5);
     font-variant-numeric: tabular-nums;
-    white-space: nowrap;
     pointer-events: none;
-    min-height: 1.2em;
+    opacity: 0;
+    transform: translateY(-14px);
+    transition: opacity 0.55s ease, transform 0.55s ease;
   }
+
+  /* desktop keeps the smaller stacked block; phones get the big single line */
+  @media (min-width: 641px) {
+    .year-label { font-size: clamp(36px, 7.5vw, 105px); }
+  }
+  .year-label.show {
+    opacity: 1;
+    transform: translateY(0);
+  }
+  
 
   @media (max-width: 640px) {
     .deck { width: 62vw; }
@@ -245,6 +261,26 @@
   .nav-item.bio      { background-image: url('assets/nav/bio.png'); }
   .nav-item.linkedin { background-image: url('assets/nav/linkedin.png'); }
   .nav-item.email    { background-image: url('assets/nav/email.png'); }
+
+  /* ---------------- copyright line ---------------- */
+  .copyright {
+    position: fixed;
+    right: clamp(10px, 1.4vw, 18px);
+    bottom: clamp(8px, 1.2vh, 14px);
+    z-index: 40;
+    font-size: 10px;
+    font-weight: 400;
+    letter-spacing: 0.06em;
+    color: rgba(200, 210, 225, 0.24);
+    pointer-events: auto;
+  }
+  .copyright a {
+    color: rgba(200, 210, 225, 0.38);
+    text-decoration: none;
+  }
+  .copyright a:hover {
+    color: rgba(200, 210, 225, 0.6);
+  }
 </style>
 </head>
 <body>
@@ -266,6 +302,8 @@
 
 <img id="sleighFar" src="assets/sleigh_right.gif" alt="">
 <img id="sleighNear" src="assets/sleigh_left.gif" alt="">
+
+<div class="copyright"><a href="https://ericchuan.com" target="_blank" rel="noopener">ericchuan.com</a> &copy; 2017 All rights reserved.</div>
 
 <div class="stage">
 
@@ -302,8 +340,8 @@
     { imgs: ['card3.jpg'],            year: '2022' },
     { imgs: ['card4.jpg'],            year: '2023' },
     { imgs: ['card5.jpg', 'card5b.jpg'], year: '2024' },
-    { imgs: ['card6.jpg', 'card6b.jpg'], year: '2025' },
-    { imgs: ['card7.jpg', 'card7b.jpg'], year: '2026' }
+    { imgs: ['card6.jpg', 'card6b.jpg'], year: '2025', yearB: '2026' },
+    { imgs: ['card7.jpg', 'card7b.jpg'], year: '2026', yearB: '2027' }
   ];
 
   var ring = document.getElementById('ring');
@@ -361,6 +399,7 @@
         inner.classList.remove('is-flipped');   /* neighbours stay on the front */
       }
     }
+    applyRotation();   /* keep the year label in step with the visible face */
   }
 
   if (flippers.length) {
@@ -384,7 +423,8 @@
 
     /* ONE BIG CIRCLE: radius sized from the screen so the whole ring fits,
        never smaller than what keeps the cards from overlapping. */
-    var maxHalf = window.innerWidth * 0.46;
+    /* ring must stay tight enough that the neighbouring cards still peek in */
+    var maxHalf = window.innerWidth * 0.38;
     var radiusForScreen = (maxHalf - cardW / 2) / Math.sin((STEP / 2) * (Math.PI / 180));
     var radiusForGap = cardW / zTrans;
     RADIUS = Math.max(radiusForGap, radiusForScreen);
@@ -415,7 +455,30 @@
 
     /* one shared label under the deck tracks the centred card's year */
     var yl = document.getElementById('yearLabel');
-    if (yl && CARDS[current]) yl.textContent = CARDS[current].year;
+    if (yl && CARDS[current]) {
+      var c = CARDS[current];
+      var ci = nodes[current] && nodes[current].querySelector('.card-inner');
+      var flipped = ci && ci.classList.contains('is-flipped');
+      var want = (flipped && c.yearB) ? c.yearB : c.year;
+
+      /* show only for the centred photo; swing out, swap, swing back in */
+      var isNarrow = window.innerWidth <= 640;
+      var stacked = isNarrow ? want
+        : want.replace(/\s/g, '').replace(/(.{2})(?!$)/g, '$1\n');
+      if (!yl.classList.contains('show')) {
+        yl.textContent = stacked;
+        requestAnimationFrame(function () { yl.classList.add('show'); });
+        yl.dataset.face = want;
+      } else if (yl.dataset.face !== want) {
+        yl.classList.remove('show');
+        clearTimeout(yl._swap);
+        yl._swap = setTimeout(function () {
+          yl.textContent = stacked;
+          yl.dataset.face = want;
+          yl.classList.add('show');
+        }, 420);
+      }
+    }
 
     var rot = -STEP * current;
     ring.style.setProperty('--ring-rotate', rot.toFixed(3) + 'deg');
