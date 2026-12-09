@@ -51,7 +51,7 @@
     position: absolute;
     top: 8vh;
     left: 0;
-    width: clamp(200px, 24vw, 420px);
+    width: clamp(158px, 18vw, 324px);
     z-index: 2;
     pointer-events: none;
     opacity: 0.5;
@@ -62,7 +62,7 @@
   #sleighNear {
     position: absolute;
     left: 0;
-    width: clamp(286px, 35.2vw, 550px);
+    width: clamp(216px, 26vw, 410px);
     z-index: 2;
     pointer-events: none;
     opacity: 0.92;
@@ -146,7 +146,7 @@
 
   /* positions: 0 = centre, negative = left/behind, positive = right/behind */
   /* positioned from JS along a real circular ring */
-  .card { transform-origin: 50% 50%; }
+  .card { transform-origin: 50% 50%; cursor: pointer; pointer-events: auto; }
 
   /* ---------------- arrows ---------------- */
   .arrows {
@@ -213,7 +213,7 @@
     text-indent: 0;
     line-height: 0.82;
     white-space: pre-line;
-    color: rgba(255, 255, 255, 0.5);
+    color: rgba(255, 255, 255, 0.92);
     font-variant-numeric: tabular-nums;
     pointer-events: none;
     opacity: 0;
@@ -425,6 +425,14 @@
     }
 
     el.appendChild(inner);
+
+    /* tap/click a side card to bring it to the front */
+    el.addEventListener('click', function () {
+      var idx = nodes.indexOf(el);
+      if (idx < 0 || idx === current) return;   /* centred card keeps its own job */
+      current = idx;
+      render();
+    });
 
     ring.appendChild(el);
     nodes.push(el);
@@ -770,7 +778,7 @@
       fw: far.offsetWidth || 180,
       nw: near.offsetWidth || 600
     };
-    near.style.top = Math.round(vh - 70 - (near.offsetHeight || 300)) + 'px';
+    near.style.top = Math.round(vh - 5 - (near.offsetHeight || 300)) + 'px';
     startPass();
   }
 
