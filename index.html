@@ -45,6 +45,13 @@
     z-index: 1;
     pointer-events: none;
   }
+  /* near flakes: a second canvas above the cards and the near santa */
+  #snowNear {
+    position: fixed;
+    inset: 0;
+    z-index: 250;
+    pointer-events: none;
+  }
 
   /* ---------------- sleigh: far layer, left -> right, top ---------------- */
   #sleighFar {
@@ -63,7 +70,7 @@
     position: absolute;
     left: 0;
     width: clamp(216px, 26vw, 410px);
-    z-index: 2;
+    z-index: 245;
     pointer-events: none;
     opacity: 0.92;
     will-change: transform;
@@ -328,6 +335,7 @@
 </audio>
 
 <canvas id="snow"></canvas>
+<canvas id="snowNear"></canvas>
 
 <img id="sleighFar" src="assets/sleigh_right.gif" alt="">
 <img id="sleighNear" src="assets/sleigh_left.gif" alt="">
@@ -635,12 +643,38 @@
      ======================================================= */
   var canvas = document.getElementById('snow');
   var ctx = canvas.getContext('2d');
+  /* near flakes draw on a second canvas stacked ABOVE the cards */
+  var canvasNear = document.getElementById('snowNear');
+  var ctxNear = canvasNear.getContext('2d');
   var dpr = Math.min(window.devicePixelRatio || 1, 2);
   var W = 0, H = 0;
   var flakes = [];
   var bigFlakes = [];
 
-  function drawCrystal(x, y, r, rot, alpha) {
+  /* ---- the three supplied flake designs, drawn as images ---- */
+  var FLAKE_SRC = ['assets/flake1.png', 'assets/flake2.png', 'assets/flake3.png'];
+  var FLAKE_IMG = [];
+  (function () {
+    FLAKE_SRC.forEach(function (src, i) {
+      var im = new Image();
+      im.src = src;
+      FLAKE_IMG[i] = im;
+    });
+  })();
+
+  function drawFlakeImage(g, x, y, size, rot, alpha, design) {
+    var im = FLAKE_IMG[design % 3];
+    if (!im || !im.complete || !im.naturalWidth) return;   /* not loaded yet */
+    g.save();
+    g.globalAlpha = alpha;
+    g.translate(x, y);
+    g.rotate(rot);                 /* spin in place, square box, no stretch */
+    g.drawImage(im, -size / 2, -size / 2, size, size);
+    g.restore();
+  }
+
+  function drawCrystal(x, y, r, rot, alpha, g, design) {
+    var ctx = g || window.__snowCtx || document.getElementById('snow').getContext('2d');
     /* hexagonal crystal: six arms with short side branches.
        Only applied to the larger flakes so small ones stay clean points. */
     ctx.save();
@@ -676,37 +710,64 @@
     ctx.restore();
   }
 
-  function newFlake(anywhere, big) {
+  function newFlake(anywhere, big, idx) {
     if (big) {
-      /* foreground flake: close to the camera, larger, faster, softer */
+      /* foreground flake: close to the camera — large, slow spin, quick fall */
       return {
         x: Math.random() * W,
-        y: anywhere ? Math.random() * H : -60,
-        r: 7 + Math.random() * 6,
-        fall: 0.26 + Math.random() * 0.16,
-        drift: (Math.random() - 0.5) * 0.010,
+        y: anywhere ? Math.random() * H : -(120 + Math.random() * 300),
+        /* three size bands: one design each, sizes vary within the band */
+        r: [54 + Math.random() * 20, 78 + Math.random() * 24, 104 + Math.random() * 26]
+             [(typeof idx === 'number' ? idx : 0) % 3],
+        fall: 0.60 + Math.random() * 0.30,   /* fastest tier */
+        drift: (Math.random() - 0.5) * 0.008,
         sway: Math.random() * Math.PI * 2,
-        swayRate: 0.0010 + Math.random() * 0.0016,
-        swayAmp: 0.030 + Math.random() * 0.050,
-        rot: Math.random() * Math.PI,
-        spin: (Math.random() < 0.5 ? -1 : 1) * (0.0011 + Math.random() * 0.0016),
-        alpha: 0.22 + Math.random() * 0.30
+        swayRate: 0.0007 + Math.random() * 0.0011,
+        swayAmp: 0.020 + Math.random() * 0.035,
+        rot: 0,
+        spin: (Math.random() < 0.5 ? -1 : 1) * (0.00040 + Math.random() * 0.00070),
+        alpha: 0.16 + Math.random() * 0.14,
+        design: (typeof idx === 'number' ? idx : Math.floor(Math.random() * 3)) % 3,
+        vx: (Math.random() - 0.5) * 0.9,
+        vy: 0,
+        bounce: 0.9,
+        img: null
       };
     }
     return {
       x: Math.random() * W,
       y: anywhere ? Math.random() * H : -20,
-      r: 1.2 + Math.random() * 2.2,
-      fall: 0.075 + Math.random() * 0.070,  /* brisk downward */
+      /* one dust size only: small. a few of them are near-points. */
+      r: (Math.random() < 0.55 ? 0.7 + Math.random() * 1.0 : 1.6 + Math.random() * 1.6),
+      fall: 0.075 + Math.random() * 0.055,  /* slowest tier */
       drift: (Math.random() - 0.5) * 0.008,
       sway: Math.random() * Math.PI * 2,
       swayRate: 0.0022 + Math.random() * 0.0038,
       swayAmp: 0.030 + Math.random() * 0.060,
-      rot: Math.random() * Math.PI,
-      spin: (Math.random() - 0.5) * 0.00022,
-      alpha: 0.20 + Math.random() * 0.50
+      rot: 0,
+      spin: 0,               /* flat: no rotation, no tilt */
+      alpha: 0.25 + Math.random() * 0.45,
+      bounce: 0.86
     };
   }
+
+  /* middle layer: six-arm crystals, medium size, own count/speed */
+  function newCrystalMid(anywhere) {
+    var W0 = window.innerWidth, H0 = window.innerHeight;
+    return {
+      x: Math.random() * W0,
+      y: anywhere ? Math.random() * H0 : -40,
+      r: 5 + Math.random() * 5,
+      fall: 0.22 + Math.random() * 0.14,   /* faster than the dust */
+      vx: (Math.random() < 0.5 ? -1 : 1) * (0.18 + Math.random() * 0.30),
+      zig: 200 + Math.random() * 420,
+      rot: Math.random() * Math.PI,
+      spin: (Math.random() < 0.5 ? -1 : 1) * (0.00020 + Math.random() * 0.00030),
+      alpha: 0.30 + Math.random() * 0.30,
+      mid: true
+    };
+  }
+  var midFlakes = [];
 
   function resize() {
     W = window.innerWidth;
@@ -717,13 +778,26 @@
     canvas.style.height = H + 'px';
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 
-    var target = Math.round((W * H) / 9000);
-    target = Math.max(70, Math.min(target, 260));
+    canvasNear.width = Math.round(W * dpr);
+    canvasNear.height = Math.round(H * dpr);
+    canvasNear.style.width = W + 'px';
+    canvasNear.style.height = H + 'px';
+    ctxNear.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+    var target = Math.round((W * H) / 32000);   /* half the dust count */
+    target = Math.max(35, Math.min(target, 130));
     while (flakes.length < target) flakes.push(newFlake(true));
     while (flakes.length > target) flakes.pop();
 
-    var bigTarget = 10;
-    while (bigFlakes.length < bigTarget) bigFlakes.push(newFlake(true, true));
+    /* three oversized foreground flakes, each its own design */
+    var midTarget = Math.max(12, Math.round(target / 3));   /* 1/3 the dust count */
+    while (midFlakes.length < midTarget) midFlakes.push(newCrystalMid(true));
+    while (midFlakes.length > midTarget) midFlakes.pop();
+
+    var bigTarget = 3;
+    while (bigFlakes.length < bigTarget) {
+      bigFlakes.push(newFlake(true, true, bigFlakes.length));
+    }
     while (bigFlakes.length > bigTarget) bigFlakes.pop();
   }
 
@@ -733,24 +807,51 @@
     lastT = now;
     var k = dt / 16;
     ctx.clearRect(0, 0, W, H);
-    function step(f) {
-      f.sway += f.swayRate * dt;
+    ctxNear.clearRect(0, 0, W, H);
+    function step(f, g) {
+      /* plain snow: fall, drift sideways, wrap round. no spin, no bounce. */
+      f.x += (f.vx || 0) * k;
       f.y += f.fall * k;
-      var side = f.drift + Math.sin(f.sway) * f.swayAmp;
-      /* sideways can never exceed a third of the fall speed, so nothing stalls */
-      var maxSide = f.fall * 0.33;
-      if (side > maxSide) side = maxSide;
-      if (side < -maxSide) side = -maxSide;
-      f.x += side * k;
-      f.rot += f.spin * dt;
       if (f.y - f.r > H + 40) { f.y = -f.r - 10; f.x = Math.random() * W; }
-      if (f.x < -40) f.x = W + 30;
-      if (f.x > W + 40) f.x = -30;
-      drawCrystal(f.x, f.y, f.r, f.rot, f.alpha);
+      if (f.x < -80) f.x = W + 60;
+      if (f.x > W + 80) f.x = -60;
+      if (f.design !== undefined) {
+        /* big flakes: spin + zig-zag */
+        f.rot += f.spin * dt;
+        f.zig = (f.zig || 0) - dt;
+        if (f.zig <= 0) {
+          f.vx = (Math.random() < 0.5 ? -1 : 1) * (0.30 + Math.random() * 0.55);
+          f.zig = 260 + Math.random() * 520;
+        }
+        if (f.x < f.r * 0.5) f.vx = Math.abs(f.vx);
+        if (f.x > W - f.r * 0.5) f.vx = -Math.abs(f.vx);
+        drawFlakeImage(g, f.x, f.y, f.r, f.rot, f.alpha, f.design);
+      } else {
+        drawCrystal(f.x, f.y, f.r, 0, f.alpha, g, 0);
+      }
     }
-    for (var i = 0; i < flakes.length; i++) step(flakes[i]);
-    /* foreground flakes last, so they pass in front of everything */
-    for (var j = 0; j < bigFlakes.length; j++) step(bigFlakes[j]);
+    for (var i = 0; i < flakes.length; i++) {
+      var f = flakes[i];
+      /* split the field: the bigger ones fall faster, the dust stays slow */
+      f.y += 0;  /* speed handled per flake below */
+      step(f, ctx);
+    }
+    for (var m = 0; m < midFlakes.length; m++) {
+      var c = midFlakes[m];
+      c.zig -= dt;
+      if (c.zig <= 0) {
+        c.vx = (Math.random() < 0.5 ? -1 : 1) * (0.18 + Math.random() * 0.30);
+        c.zig = 200 + Math.random() * 420;
+      }
+      if (c.x < c.r * 2) c.vx = Math.abs(c.vx);
+      if (c.x > W - c.r * 2) c.vx = -Math.abs(c.vx);
+      c.x += c.vx * k;
+      c.y += c.fall * k;
+      c.rot += c.spin * dt;
+      if (c.y - c.r * 2 > H + 40) { c.y = -c.r * 2 - 10; c.x = Math.random() * W; }
+      drawCrystal(c.x, c.y, c.r, c.rot, c.alpha, ctxNear, 0);
+    }
+    for (var j = 0; j < bigFlakes.length; j++) step(bigFlakes[j], ctxNear);
     requestAnimationFrame(snowTick);
   }
 
@@ -794,7 +895,7 @@
       near.style.display = 'block';
       far.style.display = 'none';
       x = dims.vw + 20;
-      near.style.transform = 'translate3d(' + x + 'px,0,0)';
+      near.style.transform = 'translate3d(' + x + 'px,' + bobNear.toFixed(2) + 'px,0)';
     }
   }
 
@@ -815,10 +916,10 @@
 
     var moved = SPEED * dt;
 
-    /* gentle bob: a slow sine on Y so the sleigh rides a soft wave */
+    /* wavy ride: santa rises and dips as he flies — flat, no 3D tilt */
     var t = now;
-    var bobFar  = Math.sin(t * 0.0011) * 9;
-    var bobNear = Math.sin(t * 0.00085) * 14;
+    var bobFar  = Math.sin(t * 0.0011) * 16;
+    var bobNear = Math.sin(t * 0.00085) * 22;
 
     if (state === 0) {
       x += moved;
@@ -829,7 +930,7 @@
       }
     } else {
       x -= moved;
-      near.style.transform = 'translate3d(' + x + 'px,' + bobNear.toFixed(2) + 'px,0)';
+      near.style.transform = 'translate3d(' + x + 'px,0,0)';
       if (x < -dims.nw - 20) {
         near.style.display = 'none';
         waiting = 2200;
