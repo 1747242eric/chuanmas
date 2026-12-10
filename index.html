@@ -167,7 +167,7 @@
     top: 50%;
     width: auto;
     margin: 0;
-    z-index: 200;
+    z-index: 400;
     pointer-events: none;
   }
   .arrows .arrow { pointer-events: auto; }
@@ -181,12 +181,12 @@
     background-size: contain;
     padding: 0;
     cursor: pointer;
-    opacity: 0.55;
+    opacity: 1;
     transition: opacity 0.3s ease, transform 0.3s ease;
   }
   #prev { background-image: url('assets/arrow-prev.png'); }
   #next { background-image: url('assets/arrow-next.png'); }
-  .arrow:hover { opacity: 0.95; }
+  .arrow:hover { opacity: 1; }
   .arrow:hover  { opacity: 1; transform: scale(1.12); }
   .arrow:active { transform: scale(0.94); }
   .arrow svg { width: 100%; height: 100%; display: block; }
@@ -884,18 +884,26 @@
   }
 
   function startPass() {
+    /* re-measure each pass: the GIF may have loaded after the first measure,
+       and a stale/zero width is what pinned him against the left wall */
+    dims.vw = window.innerWidth;
+    dims.vh = window.innerHeight;
+    dims.fw = far.offsetWidth || far.naturalWidth || 180;
+    dims.nw = near.offsetWidth || near.naturalWidth || 600;
+    near.style.top = Math.round(dims.vh - 5 - (near.offsetHeight || near.naturalHeight || 300)) + 'px';
+
     if (state === 0) {
-      /* far sleigh: off left, flies to the right */
+      /* far sleigh: parked just off the left edge, then flies right */
       far.style.display = 'block';
       near.style.display = 'none';
-      x = -dims.fw - 20;
+      x = -(dims.fw + 40);
       far.style.transform = 'translate3d(' + x + 'px,0,0)';
     } else {
-      /* near sleigh: off right, flies to the left */
+      /* near sleigh: parked just off the right edge, then flies left */
       near.style.display = 'block';
       far.style.display = 'none';
-      x = dims.vw + 20;
-      near.style.transform = 'translate3d(' + x + 'px,' + bobNear.toFixed(2) + 'px,0)';
+      x = dims.vw + 40;
+      near.style.transform = 'translate3d(' + x + 'px,0,0)';
     }
   }
 
@@ -903,6 +911,7 @@
   measure();
 
   var prevT = performance.now();
+  var passAge = 0;                 /* ms spent in the current pass */
   function sleighTick(now) {
     var dt = Math.min(now - prevT, 64);
     prevT = now;
@@ -915,24 +924,36 @@
     }
 
     var moved = SPEED * dt;
+    passAge += dt;
+    /* safety: a pass can never hang forever — if he is stuck against a wall
+       or an edge, send him back out for the next gift run */
+    var passCap = (dims.vw + dims.nw + dims.fw) / SPEED + 6000;
+    if (passAge > passCap) { passAge = 0; state = (state + 1) % 2; startPass(); return; }
 
     /* wavy ride: santa rises and dips as he flies — flat, no 3D tilt */
     var t = now;
     var bobFar  = Math.sin(t * 0.0011) * 16;
     var bobNear = Math.sin(t * 0.00085) * 22;
+    /* the slope of the wave: how fast he's climbing right now */
+    var slopeFar  = Math.cos(t * 0.0011) * 0.0011;
+    var slopeNear = Math.cos(t * 0.00085) * 0.00085;
+    var tiltFar   = Math.max(-2, Math.min(2, slopeFar * 4000));
+    var tiltNear  = Math.max(-2, Math.min(2, slopeNear * 4000));
 
     if (state === 0) {
       x += moved;
-      far.style.transform = 'translate3d(' + x + 'px,' + bobFar.toFixed(2) + 'px,0)';
+      far.style.transform = 'translate3d(' + x + 'px,' + bobFar.toFixed(2) + 'px,0) rotate(' + tiltFar.toFixed(2) + 'deg)';
       if (x > dims.vw + 20) {
         far.style.display = 'none';
+        passAge = 0;
         waiting = 1400;
       }
     } else {
       x -= moved;
-      near.style.transform = 'translate3d(' + x + 'px,0,0)';
-      if (x < -dims.nw - 20) {
+      near.style.transform = 'translate3d(' + x + 'px,' + bobNear.toFixed(2) + 'px,0) rotate(' + tiltNear.toFixed(2) + 'deg)';
+      if (x < -(dims.nw || near.offsetWidth || 600) - 20) {
         near.style.display = 'none';
+        passAge = 0;
         waiting = 2200;
       }
     }
