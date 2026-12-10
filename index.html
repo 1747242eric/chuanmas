@@ -333,6 +333,9 @@
 <audio id="bgMusic" loop preload="auto">
   <source src="assets/xmusic.mp3" type="audio/mpeg">
 </audio>
+<audio id="hoVoice" preload="auto">
+  <source src="assets/hohoho.mp3" type="audio/mpeg">
+</audio>
 
 <canvas id="snow"></canvas>
 <canvas id="snowNear"></canvas>
@@ -540,7 +543,12 @@
       /* stack only on portrait-ish screens with room: square or taller */
       /* landscape screens always have room above a 16:9 card; portrait
          needs to be square-or-taller before it can stack */
-      var stackRoom = window.innerWidth >= 641 && (isWide() || cssH >= window.innerWidth * 0.95);
+      /* one line whenever the screen is landscape at all — a wide flat laptop
+         window (e.g. 1440x800) must never stack. only portrait-ish stacks. */
+      /* one line unless the window is portrait AND has real height to spare.
+         anything 1080 or shorter (incl. 1:1 and landscape laptops) = one line */
+      /* ONE rule: taller than 1080 = stack. 1080 or shorter = one line. */
+      var stackRoom = cssH > 1080;
       var stacked = stackRoom ? want.replace(/\s/g, '').replace(/(.{2})(?!$)/g, '$1\n') : want;
       yl.style.whiteSpace = 'pre-line';
 
@@ -912,6 +920,39 @@
 
   var prevT = performance.now();
   var passAge = 0;                 /* ms spent in the current pass */
+
+  /* --- ho ho ho: low voice with a soft echoing tail --- */
+  var hoVoice = document.getElementById('hoVoice');
+  var hoBusy = false;
+  var hoGap = 25000;               /* first laugh waits a while too */
+  var hoCtx = null, hoEcho = null;
+  function wireHoEcho() {
+    if (hoCtx || !hoVoice) return;
+    var AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) return;
+    try {
+      hoCtx = new AC();
+      var src = hoCtx.createMediaElementSource(hoVoice);
+      var delay = hoCtx.createDelay(0.6);
+      delay.delayTime.value = 0.17;
+      var fb = hoCtx.createGain();
+      fb.gain.value = 0.28;
+      var wet = hoCtx.createGain();
+      wet.gain.value = 0.14;          /* far away: faint echo */
+      hoEcho = wet;
+      src.connect(hoCtx.destination); /* dry */
+      src.connect(delay);
+      delay.connect(fb); fb.connect(delay);
+      delay.connect(wet); wet.connect(hoCtx.destination);
+    } catch (e) { hoCtx = null; }
+  }
+  if (hoVoice) {
+    hoVoice.addEventListener('ended', function () { hoBusy = false; });
+    document.addEventListener('pointerdown', function () {
+      wireHoEcho();
+      if (hoCtx && hoCtx.state === 'suspended') hoCtx.resume();
+    }, { once: true });
+  }
   function sleighTick(now) {
     var dt = Math.min(now - prevT, 64);
     prevT = now;
@@ -929,6 +970,20 @@
        or an edge, send him back out for the next gift run */
     var passCap = (dims.vw + dims.nw + dims.fw) / SPEED + 6000;
     if (passAge > passCap) { passAge = 0; state = (state + 1) % 2; startPass(); return; }
+
+    /* ho-ho-ho: fires at random while santa is crossing, low + echoed */
+    /* about once a minute: 28s minimum gap, then a small chance per frame */
+    hoGap -= dt;
+    if (hoVoice && !hoBusy && hoGap <= 0 && Math.random() < 0.00055 * (dt / 16)) {
+      hoBusy = true;
+      try {
+        hoVoice.currentTime = 0;
+        hoVoice.volume = 0.12;   /* distant: heard far away, under the music */
+        hoGap = 28000 + Math.random() * 40000;   /* 28-68s before the next one */
+        var pr = hoVoice.play();
+        if (pr && pr.catch) pr.catch(function () { hoBusy = false; });
+      } catch (e) { hoBusy = false; }
+    }
 
     /* wavy ride: santa rises and dips as he flies — flat, no 3D tilt */
     var t = now;
