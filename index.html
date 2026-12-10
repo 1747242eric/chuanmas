@@ -924,7 +924,8 @@
   /* --- ho ho ho: low voice with a soft echoing tail --- */
   var hoVoice = document.getElementById('hoVoice');
   var hoBusy = false;
-  var hoGap = 25000;               /* first laugh waits a while too */
+  var hoGap = 12000;               /* first laugh 12s after the first click */
+  var hoFirst = true;              /* the first one always fires on time */
   var hoCtx = null, hoEcho = null;
   function wireHoEcho() {
     if (hoCtx || !hoVoice) return;
@@ -948,14 +949,36 @@
   }
   if (hoVoice) {
     hoVoice.addEventListener('ended', function () { hoBusy = false; });
-    document.addEventListener('pointerdown', function () {
-      wireHoEcho();
-      if (hoCtx && hoCtx.state === 'suspended') hoCtx.resume();
-    }, { once: true });
+    ['pointerdown', 'click', 'touchstart', 'keydown'].forEach(function (evt) {
+      document.addEventListener(evt, function () {
+        wireHoEcho();
+        if (hoCtx && hoCtx.state === 'suspended') hoCtx.resume();
+      }, { once: true });
+    });
+    window._ho = function () {
+      console.log('hoVoice ready=' + hoVoice.readyState +
+                  ' err=' + (hoVoice.error && hoVoice.error.code) +
+                  ' gap=' + Math.round(hoGap) + ' busy=' + hoBusy);
+    };
   }
   function sleighTick(now) {
     var dt = Math.min(now - prevT, 64);
     prevT = now;
+
+    /* ho-ho-ho timer: counts REAL time, above the waiting gate below */
+    hoGap -= dt;
+    var hoDue = hoFirst ? true : (Math.random() < 0.0009 * (dt / 16));
+    if (hoVoice && !hoBusy && hoGap <= 0 && hoDue) {
+      hoFirst = false;
+      hoBusy = true;
+      try {
+        hoVoice.currentTime = 0;
+        hoVoice.volume = 0.12;
+        hoGap = 28000 + Math.random() * 40000;
+        var pr = hoVoice.play();
+        if (pr && pr.catch) pr.catch(function () { hoBusy = false; });
+      } catch (e) { hoBusy = false; }
+    }
 
     if (waiting > 0) {
       waiting -= dt;
@@ -970,20 +993,6 @@
        or an edge, send him back out for the next gift run */
     var passCap = (dims.vw + dims.nw + dims.fw) / SPEED + 6000;
     if (passAge > passCap) { passAge = 0; state = (state + 1) % 2; startPass(); return; }
-
-    /* ho-ho-ho: fires at random while santa is crossing, low + echoed */
-    /* about once a minute: 28s minimum gap, then a small chance per frame */
-    hoGap -= dt;
-    if (hoVoice && !hoBusy && hoGap <= 0 && Math.random() < 0.00055 * (dt / 16)) {
-      hoBusy = true;
-      try {
-        hoVoice.currentTime = 0;
-        hoVoice.volume = 0.12;   /* distant: heard far away, under the music */
-        hoGap = 28000 + Math.random() * 40000;   /* 28-68s before the next one */
-        var pr = hoVoice.play();
-        if (pr && pr.catch) pr.catch(function () { hoBusy = false; });
-      } catch (e) { hoBusy = false; }
-    }
 
     /* wavy ride: santa rises and dips as he flies — flat, no 3D tilt */
     var t = now;
