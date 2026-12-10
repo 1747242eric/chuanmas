@@ -66,11 +66,12 @@
   }
 
   /* ---------------- sleigh: near layer, right -> left, under arrows ---------------- */
+  /* near sleigh: right -> left, always in front of the photo */
   #sleighNear {
     position: absolute;
     left: 0;
     width: clamp(216px, 26vw, 410px);
-    z-index: 245;
+    z-index: 260;
     pointer-events: none;
     opacity: 0.92;
     will-change: transform;
@@ -887,7 +888,7 @@
       fw: far.offsetWidth || 180,
       nw: near.offsetWidth || 600
     };
-    near.style.top = Math.round(vh - 5 - (near.offsetHeight || 300)) + 'px';
+    near.style.top = Math.round(vh - 24 - (near.offsetHeight || 300)) + 'px';
     startPass();
   }
 
@@ -898,7 +899,7 @@
     dims.vh = window.innerHeight;
     dims.fw = far.offsetWidth || far.naturalWidth || 180;
     dims.nw = near.offsetWidth || near.naturalWidth || 600;
-    near.style.top = Math.round(dims.vh - 5 - (near.offsetHeight || near.naturalHeight || 300)) + 'px';
+    near.style.top = Math.round(dims.vh - 24 - (near.offsetHeight || near.naturalHeight || 300)) + 'px';
 
     if (state === 0) {
       /* far sleigh: parked just off the left edge, then flies right */
