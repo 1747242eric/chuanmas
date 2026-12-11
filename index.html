@@ -1030,7 +1030,7 @@
   /* --- ho ho ho: low voice with a soft echoing tail --- */
   var hoVoice = document.getElementById('hoVoice');
   var hoBusy = false;
-  var hoGap = 12000;               /* first laugh 12s after the first click */
+  var hoGap = 20000;               /* first laugh 20s after the first click */
   var hoFirst = true;              /* the first one always fires on time */
   var hoCtx = null, hoEcho = null;
   function wireHoEcho() {
@@ -1079,8 +1079,8 @@
       hoBusy = true;
       try {
         hoVoice.currentTime = 0;
-        hoVoice.volume = 0.12;
-        hoGap = 28000 + Math.random() * 40000;
+        hoVoice.volume = 0.26;
+        hoGap = 35000;                   /* then every 35s */
         var pr = hoVoice.play();
         if (pr && pr.catch) pr.catch(function () { hoBusy = false; });
       } catch (e) { hoBusy = false; }
