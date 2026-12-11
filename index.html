@@ -38,11 +38,19 @@
 
   #bgMusic { position: absolute; opacity: 0; pointer-events: none; }
 
+  /* ---------------- giant flakes: one at a time, sides only ---------------- */
+  #giantSnow {
+    position: fixed;
+    inset: 0;
+    z-index: 280;   /* above the photos (stage z:3), below the arrows (400) */
+    pointer-events: none;
+  }
+
   /* ---------------- snow ---------------- */
   #snow {
     position: fixed;
     inset: 0;
-    z-index: 1;
+    z-index: 2;
     pointer-events: none;
   }
   /* near flakes: a second canvas above the cards and the near santa */
@@ -338,6 +346,7 @@
   <source src="assets/hohoho.mp3" type="audio/mpeg">
 </audio>
 
+<canvas id="giantSnow"></canvas>
 <canvas id="snow"></canvas>
 <canvas id="snowNear"></canvas>
 
@@ -861,12 +870,108 @@
       drawCrystal(c.x, c.y, c.r, c.rot, c.alpha, ctxNear, 0);
     }
     for (var j = 0; j < bigFlakes.length; j++) step(bigFlakes[j], ctxNear);
-    requestAnimationFrame(snowTick);
+
+  requestAnimationFrame(snowTick);
   }
 
   window.addEventListener('resize', resize);
   resize();
   requestAnimationFrame(snowTick);
+
+  /* ---------- giant flakes: one at a time, 5% opacity, sides only ---------- */
+(function () {
+  var gc = document.getElementById('giantSnow');
+  var gx = gc.getContext('2d');
+  var GW = 0, GH = 0, GDPR = 1;
+
+  var IMG = [];
+  ['assets/flake4.png', 'assets/flake5.png', 'assets/flake6.png'].forEach(function (src) {
+    var im = new Image();
+    im.src = src;
+    IMG.push(im);
+  });
+
+  function sizeGiant() {
+    GDPR = window.devicePixelRatio || 1;
+    GW = window.innerWidth;
+    GH = window.innerHeight;
+    gc.width = Math.round(GW * GDPR);
+    gc.height = Math.round(GH * GDPR);
+    gx.setTransform(GDPR, 0, 0, GDPR, 0, 0);
+  }
+
+  var giant = null;
+
+  function spawnGiant() {
+    var side = Math.random() < 0.5 ? 0 : 1;
+    var band = GW / 3;
+    var size = 500;
+    var cx = side === 0
+      ? band * (0.15 + Math.random() * 0.70)
+      : band * 2 + band * (0.15 + Math.random() * 0.70);
+
+    giant = {
+      design: Math.floor(Math.random() * IMG.length),
+      size: size,
+      x: cx,
+      y: -size,
+      rot: Math.random() * Math.PI * 2,
+      spin: (Math.random() < 0.5 ? -1 : 1) * (0.00018 + Math.random() * 0.00022),
+      fall: 0.045 + Math.random() * 0.03,
+      vx: (Math.random() < 0.5 ? -1 : 1) * (0.02 + Math.random() * 0.035),
+      zigT: 900 + Math.random() * 1200,
+      spinT: 2000 + Math.random() * 3000,
+      alpha: 0.07
+    };
+  }
+
+  var lastG = performance.now();
+  function giantTick(now) {
+    var dt = Math.min(now - lastG, 64);
+    lastG = now;
+
+    if (!giant) spawnGiant();
+
+    giant.zigT -= dt;
+    if (giant.zigT <= 0) {
+      giant.vx = (Math.random() < 0.5 ? -1 : 1) * (0.02 + Math.random() * 0.035);
+      giant.zigT = 900 + Math.random() * 1200;
+    }
+    giant.spinT -= dt;
+    if (giant.spinT <= 0) {
+      giant.spin = (Math.random() < 0.5 ? -1 : 1) * (0.00018 + Math.random() * 0.00022);
+      giant.spinT = 2000 + Math.random() * 3000;
+    }
+
+    giant.x += giant.vx * dt;
+    giant.y += giant.fall * dt;
+    giant.rot += giant.spin * dt;
+
+    if (giant.y - giant.size > GH + 20) {
+      giant = null;
+      requestAnimationFrame(giantTick);
+      return;
+    }
+
+    var im = IMG[giant.design];
+    gx.clearRect(0, 0, GW, GH);
+    if (im && im.complete && im.naturalWidth) {
+      gx.save();
+      gx.globalAlpha = giant.alpha;
+      gx.translate(giant.x, giant.y);
+      gx.rotate(giant.rot);
+      var s = giant.size;
+      gx.drawImage(im, -s / 2, -s / 2, s, s);
+      gx.restore();
+    }
+    requestAnimationFrame(giantTick);
+  }
+
+  sizeGiant();
+  window.addEventListener('resize', sizeGiant);
+  requestAnimationFrame(giantTick);
+})();
+
 
   /* =======================================================
      SLEIGH — far L->R up top, near R->L under the arrows
@@ -995,19 +1100,9 @@
     var passCap = (dims.vw + dims.nw + dims.fw) / SPEED + 6000;
     if (passAge > passCap) { passAge = 0; state = (state + 1) % 2; startPass(); return; }
 
-    /* wavy ride: santa rises and dips as he flies — flat, no 3D tilt */
-    var t = now;
-    var bobFar  = Math.sin(t * 0.0011) * 16;
-    var bobNear = Math.sin(t * 0.00085) * 22;
-    /* the slope of the wave: how fast he's climbing right now */
-    var slopeFar  = Math.cos(t * 0.0011) * 0.0011;
-    var slopeNear = Math.cos(t * 0.00085) * 0.00085;
-    var tiltFar   = Math.max(-2, Math.min(2, slopeFar * 4000));
-    var tiltNear  = Math.max(-2, Math.min(2, slopeNear * 4000));
-
     if (state === 0) {
       x += moved;
-      far.style.transform = 'translate3d(' + x + 'px,' + bobFar.toFixed(2) + 'px,0) rotate(' + tiltFar.toFixed(2) + 'deg)';
+      far.style.transform = 'translate3d(' + x + 'px,0,0)';
       if (x > dims.vw + 20) {
         far.style.display = 'none';
         passAge = 0;
@@ -1015,7 +1110,7 @@
       }
     } else {
       x -= moved;
-      near.style.transform = 'translate3d(' + x + 'px,' + bobNear.toFixed(2) + 'px,0) rotate(' + tiltNear.toFixed(2) + 'deg)';
+      near.style.transform = 'translate3d(' + x + 'px,0,0)';
       if (x < -(dims.nw || near.offsetWidth || 600) - 20) {
         near.style.display = 'none';
         passAge = 0;
