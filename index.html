@@ -61,14 +61,6 @@
     pointer-events: none;
   }
 
-  /* three large foreground flakes: own canvas so they can sit in front */
-  #snowBig {
-    position: fixed;
-    inset: 0;
-    z-index: 251;
-    pointer-events: none;
-  }
-
   /* ---------------- sleigh: far layer, left -> right, top ---------------- */
   #sleighFar {
     position: absolute;
@@ -470,14 +462,12 @@
     #sleighFar  { z-index: 10; }     /* small white santa */
     .year-label { z-index: 15; }
     #snowNear   { z-index: 20; }     /* small flakes: behind the photo */
-    #snowBig    { z-index: 400; }    /* large flakes: in front */
     #giantSnow  { display: none; }  /* skip giant flakes on mobile */
-    #giantSnow  { z-index: 30; }     /* giant flakes */
     /* photo (stage) = 35 */
     #sleighNear { z-index: 40; }     /* white santa: above photo */
-    /* cards paint themselves at 100-300 inside the 3D stage, so the large
-       flakes must clear that whole range to sit in front of the photos */
-    #snow       { z-index: 400; }    /* large flakes: front-most */
+    /* large flakes go back behind the photos — in front they smudged
+       the lower half of the screen */
+    #snow       { z-index: 12; }     /* large flakes: behind the photo */
     /* OLD santa is 800px wide; keep it in the same footprint as before */
     #sleighFar  { width: clamp(120px, 18vw, 218px); }
     #sleighNear { width: clamp(160px, 26vw, 218px); }
@@ -497,19 +487,19 @@
       width: 35px;
       height: 35px;
       pointer-events: none;
-      z-index: 1;
+      z-index: 42;
     }
     /* near santa is fully opaque over the photos */
     #sleighNear { opacity: 1; }
 
     .mute-tab button {
-      width: 35px;
-      height: 35px;
+      width: 44px;
+      height: 44px;
       margin: 0;
       padding: 0;
       pointer-events: auto;
       opacity: 1;
-      z-index: 42;             /* icon stays on top */
+      z-index: 600;            /* above every layer, incl. flakes */
       position: fixed;
       right: 0;
       bottom: 0;
@@ -543,7 +533,6 @@
 <canvas id="giantSnow"></canvas>
 <canvas id="snow"></canvas>
 <canvas id="snowNear"></canvas>
-<canvas id="snowBig"></canvas>
 
 <img id="sleighFar" src="assets/sleigh_right.gif" alt="">
 <img id="sleighNear" src="assets/sleigh_left.gif" alt="">
@@ -919,15 +908,13 @@
   /* near flakes draw on a second canvas stacked ABOVE the cards */
   var canvasNear = document.getElementById('snowNear');
   var ctxNear = canvasNear.getContext('2d');
-  var canvasBig = document.getElementById('snowBig');
-  var ctxBig = canvasBig.getContext('2d');
   var dpr = Math.min(window.devicePixelRatio || 1, 2);
   var W = 0, H = 0;
   var flakes = [];
   var bigFlakes = [];
 
   /* ---- the three supplied flake designs, drawn as images ---- */
-  var FLAKE_SRC = ['assets/flake1.png', 'assets/flake2.png', 'assets/flake3.png'];
+  var FLAKE_SRC = ['assets/flake2.png', 'assets/flake3.png', 'assets/flake4.png'];
   var FLAKE_IMG = [];
   (function () {
     FLAKE_SRC.forEach(function (src, i) {
@@ -1058,10 +1045,6 @@
     canvasNear.style.width = W + 'px';
     canvasNear.style.height = H + 'px';
 
-    canvasBig.width = Math.round(W * dpr);
-    canvasBig.height = Math.round(H * dpr);
-    canvasBig.style.width = W + 'px';
-    canvasBig.style.height = H + 'px';
     ctxNear.setTransform(dpr, 0, 0, dpr, 0, 0);
 
     var target = Math.round((W * H) / 64000);   /* quarter the dust count */
@@ -1088,7 +1071,6 @@
     var k = dt / 16;
     ctx.clearRect(0, 0, W, H);
     ctxNear.clearRect(0, 0, W, H);
-    ctxBig.clearRect(0, 0, W, H);
     function step(f, g) {
       /* plain snow: fall, drift sideways, wrap round. no spin, no bounce. */
       f.x += (f.vx || 0) * k;
@@ -1137,7 +1119,7 @@
       if (c.y - c.r * 2 > H + 40) { c.y = -c.r * 2 - 10; c.x = Math.random() * W; }
       drawCrystal(c.x, c.y, c.r, c.rot, c.alpha, ctxNear, 0);
     }
-    for (var j = 0; j < bigFlakes.length; j++) step(bigFlakes[j], ctxBig);
+    for (var j = 0; j < bigFlakes.length; j++) step(bigFlakes[j], ctxNear);
 
   requestAnimationFrame(snowTick);
   }
