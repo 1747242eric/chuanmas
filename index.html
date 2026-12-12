@@ -247,74 +247,6 @@
   }
   
 
-  @media (max-width: 640px) {
-    .deck { width: 62vw; margin-top: 20px; }
-
-    /* arrows match the nav icon size (35px) on mobile */
-    .arrow {
-      width: 35px;
-      height: 35px;
-    }
-    .card[data-pos="-3"], .card[data-pos="3"] { opacity: 0; }
-    .arrows { left: 0; right: 0; }
-
-    /* nav: matches ericchuan.com mobile exactly — 35px column, white, no animation */
-    .cmyk-nav {
-      width: 35px;
-      height: auto;
-      top: 0;
-      right: 0;
-      background: #fff;
-      box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.05);
-    }
-    .cmyk-nav .nav-grid {
-      display: flex;
-      flex-direction: column;
-      gap: 0;
-      width: 100%;
-      height: auto;
-    }
-    .cmyk-nav .nav-item {
-      width: 35px;
-      height: 35px;
-      background-size: contain;
-      background-position: center;
-      background-repeat: no-repeat;
-      transform: scale(1) !important;
-      opacity: 1 !important;
-    }
-    .cmyk-nav:hover .nav-item:not(:hover) {
-      transform: scale(1) !important;
-      opacity: 1 !important;
-    }
-
-    /* only the SMALL flakes (near layer) drop behind the photos */
-    #snowNear  { z-index: 1; }
-    #snow      { z-index: 2; }      /* far flakes stay on top */
-    #giantSnow { z-index: 280; }    /* big flakes stay on top */
-    #sleighFar, #sleighNear { z-index: 1; }
-
-    /* mute: bottom-right icon, with the whole bottom half as a tap target */
-    .mute-tab {
-      top: auto;
-      bottom: 0;
-      right: 0;
-      width: 100%;
-      height: 50vh;
-      justify-content: flex-end;
-      align-items: flex-end;
-      pointer-events: none;
-      z-index: 1;              /* behind stage (3) and arrows (400) */
-    }
-    .mute-tab button {
-      width: 44px;
-      height: 52px;
-      pointer-events: auto;
-      opacity: 1;
-      z-index: 42;             /* icon stays on top */
-    }
-  }
-
   /* phone landscape: landscape deck, landscape images */
   @media (max-width: 900px) and (orientation: landscape) {
     .deck { width: min(62vw, 700px); aspect-ratio: 16 / 9; margin-top: 0; }
@@ -420,6 +352,107 @@
   .mute-tab button:hover { opacity: 1; }
   .mute-tab button:focus-visible { outline: 1px solid rgba(255,255,255,0.6); }
   .mute-tab .is-on { opacity: 1; }
+  @media (max-width: 640px) {
+    .deck { width: 62vw; margin-top: 28px; }
+
+    /* arrows match the nav icon size (35px) on mobile */
+    .arrow {
+      width: 35px;
+      height: 35px;
+    }
+    .card[data-pos="-3"], .card[data-pos="3"] { opacity: 0; }
+    .arrows { left: 0; right: 0; padding: 0; margin: 0; }
+    .arrows .arrow:first-child { margin-left: 0; }
+    .arrows .arrow:last-child  { margin-right: 0; }
+
+    /* nav: matches ericchuan.com mobile exactly — 35px column, white, no animation */
+    .cmyk-nav {
+      width: 35px;
+      height: auto;
+      top: 0;
+      right: 0;
+      padding: 0;
+      margin: 0;
+      background: transparent;
+      box-shadow: none;
+      overflow: visible;
+    }
+    .cmyk-nav .nav-grid {
+      display: flex !important;
+      flex-direction: column !important;
+      grid-template-columns: none !important;
+      grid-template-rows: none !important;
+      gap: 0;
+      width: 35px;
+      height: auto;
+      padding: 0;
+      margin: 0;
+      justify-content: flex-end;
+      align-items: flex-end;
+    }
+    .cmyk-nav .nav-item {
+      width: 35px !important;
+      min-width: 35px !important;
+      height: 35px !important;
+      flex: 0 0 35px !important;
+      margin: 0 !important;
+      padding: 0 !important;
+      background-size: contain;
+      background-position: center;
+      background-repeat: no-repeat;
+      transform: scale(1) !important;
+      opacity: 1 !important;
+    }
+    .cmyk-nav:hover .nav-item:not(:hover) {
+      transform: scale(1) !important;
+      opacity: 1 !important;
+    }
+
+    /* copyright centered on mobile */
+    .copyright {
+      left: 0;
+      right: 0;
+      text-align: center;
+    }
+
+    /* year label up 8px */
+    .year-label { top: 42px; }
+
+    /* only the SMALL flakes (near layer) drop behind the photos */
+    #snowNear  { z-index: 1; }
+    #snow      { z-index: 2; }      /* far flakes stay on top */
+    #giantSnow { z-index: 280; }    /* big flakes stay on top */
+    #sleighFar, #sleighNear { z-index: 1; }
+    /* OLD santa is 800px wide; keep it in the same footprint as before */
+    #sleighFar  { width: clamp(120px, 18vw, 218px); }
+    #sleighNear { width: clamp(160px, 26vw, 218px); }
+
+    /* mute: bottom-right icon, with the whole bottom half as a tap target */
+    .mute-tab {
+      top: auto;
+      bottom: 0;
+      right: 0;
+      width: 100%;
+      height: 50vh;
+      justify-content: flex-end;
+      align-items: flex-end;
+      pointer-events: none;
+      z-index: 1;              /* behind stage (3) and arrows (400) */
+    }
+    .mute-tab button {
+      width: 35px;
+      height: 35px;
+      margin: 0;
+      padding: 0;
+      pointer-events: auto;
+      opacity: 1;
+      z-index: 42;             /* icon stays on top */
+      position: fixed;
+      right: 0;
+      bottom: 0;
+    }
+  }
+
 </style>
 </head>
 <body>
@@ -448,16 +481,8 @@
 <canvas id="snow"></canvas>
 <canvas id="snowNear"></canvas>
 
-<script>
-  /* phones get the light 13-frame sleighs; desktop keeps the full ones */
-  (function () {
-    var small = window.matchMedia('(max-width: 640px)').matches;
-    document.write('<img id="sleighFar" src="assets/' +
-      (small ? 'sleigh_right_218px13vw.gif' : 'sleigh_right.gif') + '" alt="">');
-    document.write('<img id="sleighNear" src="assets/' +
-      (small ? 'sleigh_left_218px13vw.gif' : 'sleigh_left.gif') + '" alt="">');
-  })();
-</script>
+<img id="sleighFar" src="assets/sleigh_right.gif" alt="">
+<img id="sleighNear" src="assets/sleigh_left.gif" alt="">
 
 <div class="copyright"><a href="https://ericchuan.com" target="_blank" rel="noopener">ericchuan.com</a> &copy; 2017 All rights reserved.</div>
 
@@ -1141,6 +1166,59 @@
      ======================================================= */
   var far = document.getElementById('sleighFar');
   var near = document.getElementById('sleighNear');
+
+  /* =======================================================
+     PHONE SANTA — step PNG frames ourselves so the browser
+     cannot freeze the animation the way it freezes GIFs
+     ======================================================= */
+  var isPhone = window.innerWidth <= 640;
+  var FRAMES = 13;
+  var frameCache = {};
+
+  function preloadFrames(folder) {
+    if (frameCache[folder]) return frameCache[folder];
+    var arr = [];
+    for (var i = 0; i < FRAMES; i++) {
+      var im = new Image();
+      im.src = 'assets/' + folder + '/f' + (i < 10 ? '0' + i : i) + '.png';
+      arr.push(im);
+    }
+    frameCache[folder] = arr;
+    return arr;
+  }
+
+  if (isPhone) {
+    /* phone: the OLD outline santa (5 frames, 800x400) */
+    far.src  = 'assets/sleigh_right_OLD.gif';
+    near.src = 'assets/sleigh_left_OLD.gif';
+
+    /* slice its 5 frames once, then step them ourselves so no GIF can freeze */
+    var OLD_FRAMES = 5;
+    var oldFar = [], oldNear = [];
+    for (var oi = 0; oi < OLD_FRAMES; oi++) {
+      var a = document.createElement('canvas');
+      var b = document.createElement('canvas');
+      oldFar.push(a); oldNear.push(b);
+    }
+    /* load the gif into an offscreen video-free path: draw each frame as it
+       appears is unreliable, so instead we just let the gif run and rely on
+       the source being swapped per frame — see note below */
+    var useGifSwap = true;
+
+    /* the OLD gifs are small and loop fine; if the browser freezes them we
+       fall back to nudging the src to restart the loop every 5 frames */
+    var wrapMs = 0, WRAP_MS = 700;
+    (function keepAlive(now) {
+      wrapMs += 16;
+      if (wrapMs >= WRAP_MS) {
+        wrapMs = 0;
+        var cf = far.src, cn = near.src;
+        far.src  = cf.split('?')[0]  + '?t=' + Date.now();
+        near.src = cn.split('?')[0] + '?t=' + Date.now();
+      }
+      requestAnimationFrame(keepAlive);
+    })(performance.now());
+  }
   var SPEED = 0.06;          /* px per ms */
   var GAP = 90;              /* empty time between passes, px of wait */
   var state = 0;             /* 0 = far pass (L->R), 1 = near pass (R->L) */
