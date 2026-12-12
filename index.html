@@ -471,6 +471,7 @@
     .year-label { z-index: 15; }
     #snowNear   { z-index: 20; }     /* small flakes: behind the photo */
     #snowBig    { z-index: 400; }    /* large flakes: in front */
+    #giantSnow  { display: none; }  /* skip giant flakes on mobile */
     #giantSnow  { z-index: 30; }     /* giant flakes */
     /* photo (stage) = 35 */
     #sleighNear { z-index: 40; }     /* white santa: above photo */
@@ -487,16 +488,16 @@
     .arrows { z-index: 500; }
 
     /* mute: bottom-right icon, with the whole bottom half as a tap target */
+    /* the big bottom-half tap zone is gone: it sat over the snow and
+       covered the lower screen. Only the icon stays. */
     .mute-tab {
       top: auto;
       bottom: 0;
       right: 0;
-      width: 100%;
-      height: 50vh;
-      justify-content: flex-end;
-      align-items: flex-end;
+      width: 35px;
+      height: 35px;
       pointer-events: none;
-      z-index: 1;              /* behind stage (3) and arrows (400) */
+      z-index: 1;
     }
     /* near santa is fully opaque over the photos */
     #sleighNear { opacity: 1; }
