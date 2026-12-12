@@ -418,11 +418,13 @@
     /* year label up 8px */
     .year-label { top: 42px; }
 
-    /* only the SMALL flakes (near layer) drop behind the photos */
+    /* small flakes behind, mid flakes in front, giant flakes on top */
     #snowNear  { z-index: 1; }
-    #snow      { z-index: 2; }      /* far flakes stay on top */
-    #giantSnow { z-index: 280; }    /* big flakes stay on top */
-    #sleighFar, #sleighNear { z-index: 1; }
+    #snow      { z-index: 260; }    /* mid flakes in front of the photos */
+    #giantSnow { z-index: 1; }      /* giant flakes go behind the photos */
+    /* santa flies IN FRONT of the photos on mobile */
+    #sleighFar  { z-index: 260; }
+    #sleighNear { z-index: 261; }
     /* OLD santa is 800px wide; keep it in the same footprint as before */
     #sleighFar  { width: clamp(120px, 18vw, 218px); }
     #sleighNear { width: clamp(160px, 26vw, 218px); }
@@ -439,6 +441,9 @@
       pointer-events: none;
       z-index: 1;              /* behind stage (3) and arrows (400) */
     }
+    /* near santa is fully opaque over the photos */
+    #sleighNear { opacity: 1; }
+
     .mute-tab button {
       width: 35px;
       height: 35px;
@@ -1188,37 +1193,37 @@
   }
 
   if (isPhone) {
-    /* phone: the OLD outline santa (5 frames, 800x400) */
-    far.src  = 'assets/sleigh_right_OLD.gif';
-    near.src = 'assets/sleigh_left_OLD.gif';
+    /* phone: OLD outline santa, sliced into PNG frames and stepped by JS
+       so no browser GIF policy can freeze it */
+    var OLD_COUNT = 5;
+    var oldFarFrames = [], oldNearFrames = [];
 
-    /* slice its 5 frames once, then step them ourselves so no GIF can freeze */
-    var OLD_FRAMES = 5;
-    var oldFar = [], oldNear = [];
-    for (var oi = 0; oi < OLD_FRAMES; oi++) {
-      var a = document.createElement('canvas');
-      var b = document.createElement('canvas');
-      oldFar.push(a); oldNear.push(b);
-    }
-    /* load the gif into an offscreen video-free path: draw each frame as it
-       appears is unreliable, so instead we just let the gif run and rely on
-       the source being swapped per frame — see note below */
-    var useGifSwap = true;
-
-    /* the OLD gifs are small and loop fine; if the browser freezes them we
-       fall back to nudging the src to restart the loop every 5 frames */
-    var wrapMs = 0, WRAP_MS = 700;
-    (function keepAlive(now) {
-      wrapMs += 16;
-      if (wrapMs >= WRAP_MS) {
-        wrapMs = 0;
-        var cf = far.src, cn = near.src;
-        far.src  = cf.split('?')[0]  + '?t=' + Date.now();
-        near.src = cn.split('?')[0] + '?t=' + Date.now();
+    function loadOldSet(folder, bucket) {
+      for (var i = 0; i < OLD_COUNT; i++) {
+        var im = new Image();
+        im.src = 'assets/' + folder + '/f' + i + '.png';
+        bucket.push(im);
       }
-      requestAnimationFrame(keepAlive);
+    }
+    loadOldSet('sleigh_right_OLD_frames', oldFarFrames);
+    loadOldSet('sleigh_left_OLD_frames', oldNearFrames);
+
+    var oIdx = 0, oAcc = 0, OLD_MS = 130;
+    (function stepOld(now) {
+      if (!stepOld.last) stepOld.last = now;
+      oAcc += now - stepOld.last;
+      stepOld.last = now;
+      if (oAcc >= OLD_MS) {
+        oAcc = 0;
+        oIdx = (oIdx + 1) % OLD_COUNT;
+        var f = oldFarFrames[oIdx], n = oldNearFrames[oIdx];
+        if (f && f.complete && f.naturalWidth) far.src  = f.src;
+        if (n && n.complete && n.naturalWidth) near.src = n.src;
+      }
+      requestAnimationFrame(stepOld);
     })(performance.now());
   }
+
   var SPEED = 0.06;          /* px per ms */
   var GAP = 90;              /* empty time between passes, px of wait */
   var state = 0;             /* 0 = far pass (L->R), 1 = near pass (R->L) */
