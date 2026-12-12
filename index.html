@@ -1284,6 +1284,10 @@
     loadOldSet('sleigh_right_OLD_frames', oldFarFrames);
     loadOldSet('sleigh_left_OLD_frames', oldNearFrames);
 
+    /* set the OLD white art immediately, so the colour GIF never shows */
+    far.src  = 'assets/sleigh_right_OLD_frames/f0.png';
+    near.src = 'assets/sleigh_left_OLD_frames/f0.png';
+
     var oIdx = 0, oAcc = 0, OLD_MS = 130;
     (function stepOld(now) {
       if (!stepOld.last) stepOld.last = now;
