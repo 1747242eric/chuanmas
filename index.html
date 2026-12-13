@@ -1258,6 +1258,7 @@
   }
 
   var SPEED = 0.06;          /* px per ms */
+  if (isPhone) SPEED = 0.10;  /* phone: faster crossing so the bob reads as glide, not hop */
   var GAP = 90;              /* empty time between passes, px of wait */
   var state = 0;             /* 0 = far pass (L->R), 1 = near pass (R->L) */
   var x = 0;
