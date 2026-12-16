@@ -249,7 +249,14 @@
 
   /* phone landscape: landscape deck, landscape images */
   @media (max-width: 900px) and (orientation: landscape) {
-    .deck { width: min(62vw, 700px); aspect-ratio: 16 / 9; margin-top: 0; }
+    .deck { width: min(43.4vw, 490px); aspect-ratio: 16 / 9; margin-top: 0; }
+    /* phone landscape only: year all the way to the top, 2/3 size */
+    .year-label { top: 0; font-size: clamp(24px, 5vw, 70px); }
+    /* no giant flakes on mobile landscape either (same as mobile portrait) */
+    #giantSnow { display: none; }
+    /* same single santa size for far & near on mobile; opacity separates them */
+    #sleighFar  { width: clamp(120px, 18vw, 218px); }
+    #sleighNear { width: clamp(120px, 18vw, 218px); }
 
     /* nav: single 35px column, flush to the right edge */
     .cmyk-nav {
@@ -366,17 +373,17 @@
   /* ---------------- mute / unmute tab ---------------- */
   .mute-tab {
     position: fixed;
-    top: 110px;
-    right: 0;
-    z-index: 41;
+    top: 100px;
+    right: 85px;
+    z-index: 51;
     display: flex;
     flex-direction: column;
     align-items: flex-end;
     gap: 0;
   }
   .mute-tab button {
-    width: 34px;
-    height: 40px;
+    width: 40px;
+    height: 50px;
     padding: 0;
     border: 0;
     background-color: transparent;
@@ -468,9 +475,9 @@
     /* large flakes go back behind the photos — in front they smudged
        the lower half of the screen */
     #snow       { z-index: 12; }     /* large flakes: behind the photo */
-    /* OLD santa is 800px wide; keep it in the same footprint as before */
+    /* one santa size on mobile; opacity separates far & near */
     #sleighFar  { width: clamp(120px, 18vw, 218px); }
-    #sleighNear { width: clamp(160px, 26vw, 218px); }
+    #sleighNear { width: clamp(120px, 18vw, 218px); }
 
     .stage { z-index: 35; }
     /* 3D-transformed cards promote the stage's paint layer, so nothing
@@ -481,9 +488,9 @@
     /* the big bottom-half tap zone is gone: it sat over the snow and
        covered the lower screen. Only the icon stays. */
     .mute-tab {
-      top: auto;
-      bottom: 0;
-      right: 0;
+      top: 140px;
+      bottom: auto;
+      right: 30px;
       width: 35px;
       height: 35px;
       pointer-events: none;
@@ -493,16 +500,76 @@
     #sleighNear { opacity: 1; }
 
     .mute-tab button {
-      width: 44px;
-      height: 44px;
+      width: 35px;
+      height: 35px;
       margin: 0;
       padding: 0;
       pointer-events: auto;
       opacity: 1;
       z-index: 600;            /* above every layer, incl. flakes */
       position: fixed;
+      right: 30px;
+      top: 140px;
+      bottom: auto;
+      background-size: cover;  /* no letterbox gap: 170x200 art fills the 35x35 box */
+    }
+  }
+
+
+  /* >> late phone-landscape fixes: must come after the base nav/mute rules << */
+  @media (max-width: 900px) and (orientation: landscape) {
+    .cmyk-nav {
+      position: fixed;
+      top: 0;
       right: 0;
-      bottom: 0;
+      left: auto;
+      width: 35px;
+      height: auto;
+      margin: 0;
+      padding: 0;
+      background: transparent;
+      box-shadow: none;
+    }
+    .cmyk-nav .nav-grid {
+      display: flex !important;
+      flex-direction: column !important;
+      grid-template-columns: none !important;
+      grid-template-rows: none !important;
+      gap: 0;
+      width: 35px;
+      height: auto;
+      margin: 0;
+      padding: 0;
+    }
+    .cmyk-nav .nav-item {
+      width: 35px !important;
+      min-width: 35px !important;
+      height: 35px !important;
+      flex: 0 0 35px !important;
+      margin: 0 !important;
+      padding: 0 !important;
+      background-size: contain;
+      transform: scale(1) !important;
+      opacity: 1 !important;
+    }
+    /* mute's TOP-RIGHT corner touches Email's (last stacked icon) lower-left corner */
+    .mute-tab {
+      top: 140px !important;
+      bottom: auto !important;
+      right: 30px !important;
+      width: 35px !important;
+      height: 35px !important;
+    }
+    .mute-tab button {
+      position: fixed !important;
+      top: 140px !important;
+      bottom: auto !important;
+      right: 30px !important;
+      width: 35px !important;
+      height: 35px !important;
+      margin: 0;
+      padding: 0;
+      background-size: cover !important;
     }
   }
 
@@ -1234,7 +1301,8 @@
      PHONE SANTA — step PNG frames ourselves so the browser
      cannot freeze the animation the way it freezes GIFs
      ======================================================= */
-  var isPhone = window.innerWidth <= 640;
+  var isPhone = (window.innerWidth <= 640) ||
+    (window.innerWidth <= 900 && window.innerHeight < window.innerWidth);
   var FRAMES = 13;
   var frameCache = {};
 
@@ -1251,10 +1319,9 @@
   }
 
   if (isPhone) {
-    /* phone: the white-outline santa (_OLD gifs, which live in assets/).
-       No extra folders, no PNG slicing — just the two files. */
-    far.src  = 'assets/sleigh_right_mobile_3f.apng';
-    near.src = 'assets/sleigh_left_mobile_3f.apng';
+    /* mobile: one APNG set for both portrait and landscape */
+    far.src  = 'assets/sleigh_right_13f.apng';
+    near.src = 'assets/sleigh_left_13f.apng';
   }
 
   var SPEED = 0.06;          /* px per ms */
