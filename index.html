@@ -1306,26 +1306,29 @@
   var FRAMES = 13;
   var frameCache = {};
 
-  function preloadFrames(folder) {
-    if (frameCache[folder]) return frameCache[folder];
+  function preloadFrames(side) {
+    if (frameCache[side]) return frameCache[side];
     var arr = [];
     for (var i = 0; i < FRAMES; i++) {
       var im = new Image();
-      im.src = 'assets/' + folder + '/f' + (i < 10 ? '0' + i : i) + '.png';
+      im.src = 'assets/frames/' + side + '_' + (i < 10 ? '0' + i : i) + '.png';
       arr.push(im);
     }
-    frameCache[folder] = arr;
+    frameCache[side] = arr;
     return arr;
   }
 
+  /* mobile: 13 PNG frames flipped by JS (no animated image format involved) */
+  var flipRight = null, flipLeft = null;
   if (isPhone) {
-    /* mobile: one APNG set for both portrait and landscape */
-    far.src  = 'assets/sleigh_right_13f.apng';
-    near.src = 'assets/sleigh_left_13f.apng';
+    flipRight = preloadFrames('right');
+    flipLeft  = preloadFrames('left');
+    far.src  = flipRight[0].src;
+    near.src = flipLeft[0].src;
   }
 
   var SPEED = 0.06;          /* px per ms */
-  if (isPhone) SPEED = 0.10;  /* phone: faster crossing so the bob reads as glide, not hop */
+  if (isPhone) SPEED = 0.07;  /* phone: faster crossing so the bob reads as glide, not hop */
   var GAP = 90;              /* empty time between passes, px of wait */
   var state = 0;             /* 0 = far pass (L->R), 1 = near pass (R->L) */
   var x = 0;
@@ -1450,6 +1453,13 @@
     if (state === 0) {
       x += moved;
       far.style.transform = 'translate3d(' + x + 'px,0,0)';
+      if (flipRight) {
+        var total = dims.vw + dims.fw + 60;
+        var prog = (x + dims.fw + 40) / total;
+        var fi = Math.floor(prog * 3.5 * FRAMES) % FRAMES;
+        if (fi < 0) fi = 0;
+        if (far.src.indexOf('right_' + (fi < 10 ? '0' + fi : fi)) < 0) far.src = flipRight[fi].src;
+      }
       if (x > dims.vw + 20) {
         far.style.display = 'none';
         passAge = 0;
@@ -1458,6 +1468,13 @@
     } else {
       x -= moved;
       near.style.transform = 'translate3d(' + x + 'px,0,0)';
+      if (flipLeft) {
+        var totalL = dims.vw + dims.nw + 60;
+        var progL = 1 - ((x + 40) / totalL);
+        var fl = Math.floor(progL * 3.5 * FRAMES) % FRAMES;
+        if (fl < 0) fl = 0;
+        if (near.src.indexOf('left_' + (fl < 10 ? '0' + fl : fl)) < 0) near.src = flipLeft[fl].src;
+      }
       if (x < -(dims.nw || near.offsetWidth || 600) - 20) {
         near.style.display = 'none';
         passAge = 0;
